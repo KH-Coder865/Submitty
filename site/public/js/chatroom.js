@@ -1,3 +1,6 @@
+import { createApp } from "vue";
+import Chatroom from "../../vue/src/components/chat/ChatRoom.vue";
+
 /* global csrfToken, buildCourseUrl, displayErrorMessage, WebSocketClient, Twig, displaySuccessMessage */
 
 /**
@@ -83,52 +86,21 @@ function sendMessage(chatroomId, userId, displayName, role, content, isAnonymous
     });
 }
 
+/*
+Adding Chatroom Vue Component
+ */
 function appendMessage(displayName, role, ts, content, msgID) {
-    let display_name = displayName;
-    if (role && role !== 'student' && display_name.substring(0, 9) !== 'Anonymous') {
-        display_name = `${displayName} [${role}]`;
+    if (!window.chatroomApp) {
+        return;
     }
 
-    const messages_area = document.querySelector('.messages-area');
-    const message = document.createElement('div');
-    message.classList.add('message-container');
-    if (role === 'instructor') {
-        message.classList.add('admin-message');
-    }
-    message.setAttribute('data-testid', 'message-container');
-    message.setAttribute('id', msgID);
-
-    const messageHeader = document.createElement('div');
-    messageHeader.classList.add('message-header');
-    messageHeader.setAttribute('data-testid', 'message-header');
-
-    const senderName = document.createElement('span');
-    senderName.classList.add('sender-name');
-    senderName.setAttribute('data-testid', 'sender-name');
-    senderName.innerText = display_name;
-
-    const timestampSpan = document.createElement('span');
-    timestampSpan.classList.add('timestamp');
-    timestampSpan.innerText = ts;
-
-    messageHeader.appendChild(senderName);
-    messageHeader.appendChild(timestampSpan);
-
-    const messageContent = document.createElement('div');
-    messageContent.classList.add('message-content');
-    messageContent.setAttribute('data-testid', 'message-content');
-    messageContent.innerText = content;
-
-    message.appendChild(messageHeader);
-    message.appendChild(messageContent);
-
-    messages_area.appendChild(message);
-
-    // automatically scroll to bottom for new messages, if close to bottom
-    const distanceFromBottom = messages_area.scrollHeight - messages_area.scrollTop - messages_area.clientHeight;
-    if (distanceFromBottom < 110) {
-        messages_area.scrollTop = messages_area.scrollHeight;
-    }
+    window.chatroomApp.addMessage({
+        id: msgID,
+        display_name: displayName,
+        role: role,
+        timestamp: ts,
+        content: content
+    });
 }
 
 function socketChatMessageHandler(msg) {
@@ -318,6 +290,11 @@ function clearChatroom(chatroomId, chatroomTitle) {
 document.addEventListener('DOMContentLoaded', () => {
     const pageDataElement = document.getElementById('page-data');
     if (pageDataElement) {
+        const chatroomAppElement = document.querySelector('.messages-area');
+        if (chatroomAppElement) {
+            const app = createApp(Chatroom);
+            window.chatroomApp = app.mount(chatroomAppElement);
+        }
         const pageData = JSON.parse(pageDataElement.textContent);
         const { chatroomId, userId, displayName, user_admin, isAnonymous, read_only } = pageData;
 
